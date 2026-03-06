@@ -1,0 +1,17 @@
+node_modules
+dist
+.env
+.env.local
+.env*.local
+
+# Données runtime (JSON et uploads — contiennent potentiellement des données sensibles)
+server/data/*.json
+server/data/uploads/
+
+# Fichiers système
+.DS_Store
+Thumbs.db
+nul
+
+# Claude Code (config locale)
+.claude/

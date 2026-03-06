@@ -1,0 +1,21 @@
+[build]
+  command   = "npm run build"
+  publish   = "dist"
+  functions = "netlify/functions"
+
+[functions]
+  # nft (Node File Tracer) gère mieux les modules natifs comme pdf-parse, mammoth
+  node_bundler = "nft"
+
+# Redirige toutes les requêtes /api/* vers la Netlify Function
+[[redirects]]
+  from   = "/api/*"
+  to     = "/.netlify/functions/api/:splat"
+  status = 200
+  force  = true
+
+# SPA fallback — toutes les autres routes renvoient index.html (React Router)
+[[redirects]]
+  from   = "/*"
+  to     = "/index.html"
+  status = 200

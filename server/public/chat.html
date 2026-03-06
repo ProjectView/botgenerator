@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chat</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: #0a0a0f;
+      color: #f0f0f5;
+    }
+
+    /* Header */
+    #bf-header {
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    #bf-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: rgba(255,255,255,.18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+      flex-shrink: 0;
+    }
+    #bf-name { font-size: 14px; font-weight: 600; color: #fff; line-height: 1.3; }
+    #bf-status { font-size: 11px; color: rgba(255,255,255,.65); display: flex; align-items: center; gap: 4px; }
+    #bf-status::before {
+      content: '';
+      display: inline-block;
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: #22c55e;
+    }
+
+    /* Messages zone */
+    #bf-messages {
+      flex: 1;
+      padding: 10px 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    #bf-messages::-webkit-scrollbar { width: 4px; }
+    #bf-messages::-webkit-scrollbar-track { background: transparent; }
+    #bf-messages::-webkit-scrollbar-thumb { background: #2a2a3a; border-radius: 2px; }
+
+    .bf-msg {
+      max-width: 85%;
+      padding: 9px 13px;
+      border-radius: 14px;
+      font-size: 13px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .bf-bot {
+      align-self: flex-start;
+      background: #1a1a28;
+      color: #e8e8f0;
+      border-bottom-left-radius: 4px;
+    }
+    .bf-user {
+      align-self: flex-end;
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+    .bf-error {
+      background: rgba(239,68,68,.12) !important;
+      color: #f87171 !important;
+    }
+
+    /* Typing dots */
+    #bf-typing {
+      align-self: flex-start;
+      display: none;
+      gap: 5px;
+      padding: 11px 15px;
+      background: #1a1a28;
+      border-radius: 14px;
+      border-bottom-left-radius: 4px;
+      align-items: center;
+    }
+    #bf-typing span {
+      display: block;
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: #55556a;
+      animation: bf-bounce 1.2s infinite;
+    }
+    #bf-typing span:nth-child(2) { animation-delay: .18s; }
+    #bf-typing span:nth-child(3) { animation-delay: .36s; }
+    @keyframes bf-bounce {
+      0%,60%,100% { transform: translateY(0); }
+      30% { transform: translateY(-5px); }
+    }
+
+    #bf-anchor { height: 1px; flex-shrink: 0; }
+
+    /* Input zone */
+    #bf-input-area {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      padding: 10px 14px;
+      border-top: 1px solid #1e1e2e;
+      flex-shrink: 0;
+    }
+    #bf-input {
+      flex: 1;
+      padding: 9px 13px;
+      background: #14141f;
+      border: 1px solid #2a2a3a;
+      border-radius: 20px;
+      color: #f0f0f5;
+      font-size: 13px;
+      font-family: inherit;
+      resize: none;
+      max-height: 100px;
+      overflow-y: auto;
+      line-height: 1.45;
+      transition: border-color .15s;
+    }
+    #bf-input:focus { outline: none; border-color: #6366f1; }
+    #bf-input::placeholder { color: #45455a; }
+    #bf-input:disabled { opacity: .5; }
+    #bf-send {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: #fff;
+      transition: transform .15s, opacity .15s;
+    }
+    #bf-send:hover:not(:disabled) { transform: scale(1.08); }
+    #bf-send:disabled { opacity: .38; cursor: not-allowed; }
+
+    /* Branding footer */
+    #bf-branding {
+      text-align: center;
+      font-size: 10px;
+      color: #33334a;
+      padding: 4px 0 6px;
+      flex-shrink: 0;
+      letter-spacing: .3px;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="bf-header">
+    <div id="bf-avatar">🤖</div>
+    <div>
+      <div id="bf-name">Chargement…</div>
+      <div id="bf-status">En ligne</div>
+    </div>
+  </div>
+
+  <div id="bf-messages">
+    <div id="bf-typing"><span></span><span></span><span></span></div>
+    <div id="bf-anchor"></div>
+  </div>
+
+  <div id="bf-input-area">
+    <textarea id="bf-input" placeholder="Votre message… (Entrée pour envoyer)" rows="1" disabled></textarea>
+    <button id="bf-send" type="button" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15">
+        <line x1="22" y1="2" x2="11" y2="13"/>
+        <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+      </svg>
+    </button>
+  </div>
+
+  <div id="bf-branding">Propulsé par BotForge</div>
+
+  <script>
+  (function () {
+    var params    = new URLSearchParams(window.location.search)
+    var botId     = params.get('botId')
+    var API_BASE  = window.location.origin
+
+    var history   = []
+    var sessionId = null
+    var loading   = false
+    var color     = '#6366f1'
+
+    var elHeader  = document.getElementById('bf-header')
+    var elAvatar  = document.getElementById('bf-avatar')
+    var elName    = document.getElementById('bf-name')
+    var elMsgs    = document.getElementById('bf-messages')
+    var elTyping  = document.getElementById('bf-typing')
+    var elAnchor  = document.getElementById('bf-anchor')
+    var elInput   = document.getElementById('bf-input')
+    var elSend    = document.getElementById('bf-send')
+
+    function scrollBottom() {
+      elAnchor.scrollIntoView({ behavior: 'smooth' })
+    }
+
+    function setColor(c) {
+      color = c
+      elHeader.style.background = c
+      elSend.style.background = c
+    }
+
+    function addMsg(role, text, isError) {
+      var div = document.createElement('div')
+      div.className = 'bf-msg ' + (role === 'user' ? 'bf-user' : 'bf-bot') + (isError ? ' bf-error' : '')
+      if (role === 'user') div.style.background = color
+      div.textContent = text
+      elMsgs.insertBefore(div, elAnchor)
+      scrollBottom()
+    }
+
+    function setLoading(val) {
+      loading = val
+      elTyping.style.display = val ? 'flex' : 'none'
+      elInput.disabled  = val
+      elSend.disabled   = val || !elInput.value.trim()
+      if (val) scrollBottom()
+    }
+
+    if (!botId) {
+      elName.textContent = 'Bot introuvable'
+      return
+    }
+
+    // Charger la config du bot
+    fetch(API_BASE + '/api/bots/' + encodeURIComponent(botId))
+      .then(function (r) {
+        if (!r.ok) throw new Error('Bot introuvable (code ' + r.status + ')')
+        return r.json()
+      })
+      .then(function (bot) {
+        setColor(bot.color || '#6366f1')
+        elAvatar.textContent = bot.avatar || '🤖'
+        elName.textContent   = bot.title  || bot.name || 'Assistant'
+        addMsg('assistant', bot.welcome || 'Bonjour ! Comment puis-je vous aider ?')
+        elInput.disabled = false
+        elSend.disabled  = false
+        elInput.focus()
+      })
+      .catch(function (err) {
+        elName.textContent = 'Erreur'
+        addMsg('assistant', 'Impossible de charger ce chatbot : ' + err.message, true)
+      })
+
+    function send() {
+      var text = elInput.value.trim()
+      if (!text || loading) return
+
+      addMsg('user', text)
+      elInput.value = ''
+      elInput.style.height = 'auto'
+      setLoading(true)
+
+      var payload = { message: text, history: history }
+      if (sessionId) payload.sessionId = sessionId
+
+      fetch(API_BASE + '/api/chat/' + encodeURIComponent(botId), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      })
+        .then(function (r) {
+          if (!r.ok) return r.json().then(function (e) { throw new Error(e.error || 'Erreur serveur') })
+          return r.json()
+        })
+        .then(function (data) {
+          sessionId = data.sessionId
+          history.push({ role: 'user',      content: text       })
+          history.push({ role: 'assistant', content: data.reply })
+          addMsg('assistant', data.reply)
+        })
+        .catch(function (err) {
+          addMsg('assistant', 'Erreur : ' + err.message, true)
+        })
+        .finally(function () { setLoading(false) })
+    }
+
+    elSend.addEventListener('click', send)
+
+    elInput.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault()
+        send()
+      }
+    })
+
+    elInput.addEventListener('input', function () {
+      this.style.height = 'auto'
+      this.style.height = Math.min(this.scrollHeight, 100) + 'px'
+      elSend.disabled = !this.value.trim() || loading
+    })
+  })()
+  </script>
+</body>
+</html>
